@@ -1,0 +1,1606 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#14181F">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Rak Kata">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<title>Rak Kata — Baca & Tulis Novel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<style>
+  :root{
+    --ink:#241f18;
+    --paper:#f4ead4;
+    --paper-2:#ece0c3;
+    --navy:#14181f;
+    --navy-2:#1d2330;
+    --gold:#b8933e;
+    --gold-light:#d6b76a;
+    --burgundy:#7a2e2e;
+    --muted:#6b6355;
+    --line:rgba(36,31,24,0.14);
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:'Inter',sans-serif;background:var(--navy);color:var(--paper);}
+  h1,h2,h3,.display{font-family:'Fraunces',serif;}
+  .reading-font{font-family:'Source Serif 4',serif;}
+  a{color:inherit;}
+  button{font-family:'Inter',sans-serif;cursor:pointer;}
+
+  /* ---------- Global polish: scrollbar, focus, motion ---------- */
+  ::-webkit-scrollbar{width:10px;height:10px;}
+  ::-webkit-scrollbar-track{background:transparent;}
+  ::-webkit-scrollbar-thumb{background:rgba(214,183,106,0.35);border-radius:20px;border:2px solid transparent;background-clip:padding-box;}
+  ::-webkit-scrollbar-thumb:hover{background:rgba(214,183,106,0.55);background-clip:padding-box;}
+  :focus-visible{outline:2px solid var(--gold-light);outline-offset:2px;border-radius:1px;}
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation-duration:0.001ms !important;animation-iteration-count:1 !important;transition-duration:0.001ms !important;scroll-behavior:auto !important;}
+  }
+
+  /* ---------- Top bar ---------- */
+  header{
+    position:sticky;top:0;z-index:40;
+    background:var(--navy);border-bottom:1px solid rgba(214,183,106,0.25);
+    padding:16px 28px;display:flex;align-items:center;justify-content:space-between;gap:16px;
+  }
+  .logo{display:flex;align-items:center;gap:10px;font-family:'Fraunces',serif;font-size:22px;font-weight:700;letter-spacing:0.3px;}
+  .logo .mark{width:30px;height:30px;border:1.5px solid var(--gold);display:flex;align-items:center;justify-content:center;font-size:14px;color:var(--gold);transform:rotate(45deg);}
+  .logo .mark span{transform:rotate(-45deg);}
+  .navsearch{flex:1;max-width:420px;}
+  .navsearch input{
+    width:100%;padding:10px 14px;border-radius:2px;border:1px solid rgba(214,183,106,0.3);
+    background:var(--navy-2);color:var(--paper);font-size:14px;
+  }
+  .navsearch input::placeholder{color:#8b8a86;}
+  .header-actions{display:flex;align-items:center;gap:10px;flex:1;justify-content:flex-end;min-width:0;}
+  .hamburger{display:none;background:none;border:1px solid rgba(214,183,106,0.35);color:var(--gold-light);font-size:19px;padding:6px 12px;border-radius:2px;}
+  .navactions{display:flex;align-items:center;gap:10px;}
+  .btn{
+    padding:9px 16px;border-radius:2px;border:1px solid var(--gold);background:transparent;color:var(--gold-light);
+    font-size:13.5px;font-weight:600;letter-spacing:0.2px;transition:background .18s cubic-bezier(.22,.68,.36,1),color .18s ease,transform .12s ease,box-shadow .18s ease;
+  }
+  .btn:hover{background:var(--gold);color:var(--navy);box-shadow:0 4px 14px rgba(184,147,62,0.35);}
+  .btn:active{transform:translateY(1px) scale(0.98);box-shadow:none;}
+  .btn-solid{background:var(--gold);color:var(--navy);}
+  .btn-solid:hover{background:var(--gold-light);}
+  .btn-ghost{border-color:transparent;color:var(--paper);opacity:0.85;}
+  .btn-ghost:hover{background:rgba(255,255,255,0.08);opacity:1;box-shadow:none;}
+  .pill{font-size:11px;padding:3px 9px;border-radius:20px;border:1px solid currentColor;letter-spacing:0.4px;}
+
+  /* ---------- Hero ---------- */
+  .hero{
+    padding:64px 28px 48px;max-width:1180px;margin:0 auto;display:flex;gap:48px;align-items:flex-end;
+    border-bottom:1px solid rgba(214,183,106,0.15);
+  }
+  .hero-text{flex:1;min-width:280px;}
+  .eyebrow{color:var(--gold-light);font-size:12px;letter-spacing:2.5px;text-transform:uppercase;margin-bottom:14px;}
+  .hero h1{font-size:44px;line-height:1.12;margin:0 0 18px;font-weight:600;max-width:640px;}
+  .hero p{color:#c9c6bd;font-size:15.5px;line-height:1.7;max-width:520px;margin:0 0 26px;}
+  .hero-stack{display:flex;gap:12px;}
+  .spine-stack{display:flex;height:190px;align-items:flex-end;gap:6px;}
+  .spine{width:26px;background:linear-gradient(180deg,var(--gold-light),var(--gold));border-radius:1px 1px 0 0;position:relative;box-shadow:2px 2px 0 rgba(0,0,0,0.25);transition:transform .2s ease,box-shadow .2s ease;}
+  .spine:hover{transform:translateY(-6px);box-shadow:2px 8px 14px rgba(0,0,0,0.35);}
+  .spine:nth-child(2){background:linear-gradient(180deg,#d8c9a3,#b8933e);height:88%;}
+  .spine:nth-child(3){background:linear-gradient(180deg,var(--paper),var(--paper-2));height:96%;}
+  .spine:nth-child(4){background:linear-gradient(180deg,#e3b6a4,#a8563f);height:78%;}
+  .spine:nth-child(5){background:linear-gradient(180deg,#9db3a8,#4f6e5e);height:100%;}
+
+  /* ---------- Main layout ---------- */
+  main{max-width:1180px;margin:0 auto;padding:40px 28px 100px;}
+  .section-title{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:20px;}
+  .section-title h2{font-size:22px;margin:0;font-weight:600;}
+  .section-title .count{color:#8b8a86;font-size:13px;}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:22px;margin-bottom:52px;}
+  .card{
+    background:var(--paper);color:var(--ink);border-radius:2px;overflow:hidden;cursor:pointer;
+    display:flex;flex-direction:column;transition:transform .22s cubic-bezier(.22,.68,.36,1),box-shadow .22s ease;box-shadow:0 8px 20px rgba(0,0,0,0.25);
+  }
+  .card:hover{transform:translateY(-6px);box-shadow:0 20px 36px rgba(0,0,0,0.38),0 0 0 1px rgba(214,183,106,0.3);}
+  .card-cover{
+    height:150px;display:flex;align-items:center;justify-content:center;padding:16px;text-align:center;
+    font-family:'Fraunces',serif;font-weight:600;font-size:16px;line-height:1.25;color:var(--navy);position:relative;
+    box-shadow:inset 0 -34px 40px -22px rgba(0,0,0,0.22),inset 0 2px 0 rgba(255,255,255,0.28);
+  }
+  .card-body{padding:14px 16px 18px;flex:1;display:flex;flex-direction:column;gap:6px;}
+  .card-body .genre{font-size:10.5px;letter-spacing:1px;text-transform:uppercase;color:var(--gold);font-weight:700;}
+  .card-body .title{font-family:'Fraunces',serif;font-weight:600;font-size:15px;line-height:1.3;}
+  .card-body .author{font-size:12.5px;color:var(--muted);}
+  .verified-badge{display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;background:#3897f0;border-radius:50%;margin-left:4px;vertical-align:-2px;}
+  .verified-badge svg{width:9px;height:9px;fill:#fff;}
+  .author-line{display:flex;align-items:center;}
+  .card-body .syn{font-size:12px;color:var(--muted);line-height:1.5;margin-top:4px;flex:1;}
+  .empty{color:#8b8a86;font-size:14px;padding:24px 0;}
+
+  /* ---------- Modal ---------- */
+  .overlay{
+    position:fixed;inset:0;background:rgba(10,12,17,0.72);backdrop-filter:blur(2px);
+    display:none;align-items:center;justify-content:center;z-index:100;padding:20px;
+  }
+  .overlay.show{display:flex;animation:overlayIn .2s ease;}
+  @keyframes overlayIn{from{opacity:0;}to{opacity:1;}}
+  @keyframes modalIn{from{opacity:0;transform:translateY(14px) scale(.98);}to{opacity:1;transform:translateY(0) scale(1);}}
+  .modal{
+    background:var(--paper);color:var(--ink);width:100%;max-width:460px;max-height:88vh;overflow-y:auto;
+    border-radius:2px;padding:32px;position:relative;animation:modalIn .26s cubic-bezier(.22,.68,.36,1);
+  }
+  .modal.wide{max-width:640px;}
+  .modal h3{margin:0 0 6px;font-size:22px;font-weight:600;}
+  .modal .sub{color:var(--muted);font-size:13px;margin-bottom:22px;}
+  .modal .close{position:absolute;top:18px;right:20px;background:none;border:none;font-size:20px;color:var(--muted);width:32px;height:32px;border-radius:50%;transition:background .15s ease,color .15s ease;}
+  .modal .close:hover{background:rgba(36,31,24,0.08);color:var(--ink);}
+  label{display:block;font-size:12.5px;font-weight:600;margin:14px 0 6px;letter-spacing:0.2px;}
+  label:first-of-type{margin-top:0;}
+  input[type=text],input[type=password],input[type=tel],textarea,select{
+    width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:2px;background:#fff;
+    font-family:'Inter',sans-serif;font-size:13.5px;color:var(--ink);
+    transition:border-color .15s ease,box-shadow .15s ease;
+  }
+  input[type=text]:focus,input[type=password]:focus,input[type=tel]:focus,textarea:focus,select:focus{
+    outline:none;border-color:var(--gold);box-shadow:0 0 0 3px rgba(184,147,62,0.18);
+  }
+  textarea{resize:vertical;font-family:'Source Serif 4',serif;}
+  .checkrow{display:flex;align-items:flex-start;gap:9px;margin-top:16px;font-size:12.5px;line-height:1.5;color:var(--muted);}
+  .checkrow input{margin-top:3px;}
+  .checkrow a{color:var(--burgundy);text-decoration:underline;cursor:pointer;}
+  .modal .primary-btn{
+    width:100%;padding:12px;margin-top:22px;background:var(--navy);color:var(--paper);border:none;border-radius:2px;
+    font-weight:600;font-size:14px;letter-spacing:0.3px;
+  }
+  .modal .primary-btn:hover{background:var(--burgundy);}
+  .switcher{text-align:center;margin-top:16px;font-size:13px;color:var(--muted);}
+  .switcher a{color:var(--burgundy);font-weight:600;cursor:pointer;}
+  .error-msg{background:#fbe4e0;color:var(--burgundy);font-size:12.5px;padding:9px 12px;border-radius:2px;margin-top:12px;display:none;}
+  .error-msg.show{display:block;}
+  .success-msg{background:#e3ecdc;color:#3c5c33;font-size:12.5px;padding:9px 12px;border-radius:2px;margin-top:12px;display:none;}
+  .success-msg.show{display:block;}
+  .tnc-box{border:1px solid var(--line);background:#fff;padding:14px 16px;border-radius:2px;font-size:12.5px;line-height:1.7;color:var(--ink);max-height:220px;overflow-y:auto;margin:14px 0;}
+  .tnc-box h4{margin:12px 0 4px;font-size:12.5px;}
+  .tnc-box h4:first-child{margin-top:0;}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+
+  /* ---------- Reader ---------- */
+  .reader-wrap{background:var(--paper);color:var(--ink);border-radius:2px;padding:0;overflow:hidden;}
+  .reader-head{padding:36px 44px 20px;border-bottom:1px solid var(--line);}
+  .reader-head .genre{font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--gold);font-weight:700;}
+  .reader-head h1{margin:8px 0 6px;font-size:30px;}
+  .reader-head .meta{font-size:13px;color:var(--muted);}
+  .reader-body{display:flex;}
+  .toc{width:220px;border-right:1px solid var(--line);padding:24px 0;flex-shrink:0;}
+  .toc-item{padding:9px 22px;font-size:13px;display:flex;justify-content:space-between;cursor:pointer;color:var(--muted);}
+  .toc-item:hover{background:rgba(184,147,62,0.1);}
+  .toc-item.active{color:var(--ink);font-weight:600;border-left:2px solid var(--gold);background:rgba(184,147,62,0.08);}
+  .chapter-content{padding:36px 48px;flex:1;font-size:16px;line-height:1.9;max-width:680px;}
+  .chapter-content h3{font-family:'Fraunces',serif;margin-top:0;}
+  .chapter-content p{margin:0 0 16px;}
+  .back-link{display:inline-flex;align-items:center;gap:6px;color:var(--gold-light);font-size:13px;margin-bottom:18px;cursor:pointer;}
+
+  /* ---------- Dashboard / admin ---------- */
+  .tabs{display:flex;gap:6px;margin-bottom:24px;border-bottom:1px solid rgba(214,183,106,0.2);}
+  .tab{padding:10px 4px;margin-right:20px;font-size:13.5px;color:#8b8a86;border-bottom:2px solid transparent;cursor:pointer;}
+  .tab.active{color:var(--gold-light);border-color:var(--gold);}
+  table{width:100%;border-collapse:collapse;background:var(--paper);color:var(--ink);border-radius:2px;overflow:hidden;font-size:13px;}
+  th,td{text-align:left;padding:12px 14px;border-bottom:1px solid var(--line);}
+  th{background:var(--paper-2);font-size:11px;letter-spacing:0.5px;text-transform:uppercase;color:var(--muted);}
+  .status{font-size:11px;padding:3px 9px;border-radius:20px;font-weight:600;}
+  .status.pending{background:#f4e3c1;color:#8a6416;}
+  .status.approved{background:#dcecd6;color:#3c5c33;}
+  .status.rejected{background:#f5d9d5;color:var(--burgundy);}
+  .mini-btn{padding:5px 11px;font-size:11.5px;border-radius:2px;border:1px solid var(--line);background:#fff;margin-right:6px;transition:background .15s ease,color .15s ease,transform .12s ease;}
+  .mini-btn:active{transform:scale(0.96);}
+  .mini-btn.approve{border-color:#3c5c33;color:#3c5c33;}
+  .mini-btn.approve:hover{background:#3c5c33;color:#fff;}
+  .mini-btn.reject{border-color:var(--burgundy);color:var(--burgundy);}
+  .mini-btn.reject:hover{background:var(--burgundy);color:#fff;}
+  .chapter-editor{border:1px solid var(--line);padding:16px;border-radius:2px;margin-bottom:12px;background:#fff;}
+  .chapter-editor .rm{float:right;background:none;border:none;color:var(--burgundy);font-size:12px;}
+  footer{text-align:center;padding:30px;color:#6b6b66;font-size:12px;border-top:1px solid rgba(214,183,106,0.15);}
+  @keyframes notifIn{from{opacity:0;transform:translateY(-6px);}to{opacity:1;transform:translateY(0);}}
+  #notifPanel{animation:notifIn .18s ease;}
+  .notif-item{padding:12px 16px;border-bottom:1px solid var(--line);font-size:12.5px;line-height:1.5;cursor:default;transition:background .15s ease;white-space:pre-line;}
+  .notif-item.unread{background:rgba(184,147,62,0.1);}
+  .notif-item:hover{background:rgba(36,31,24,0.05);}
+  .notif-item .time{color:var(--muted);font-size:11px;margin-top:3px;}
+  .notif-empty{padding:20px;text-align:center;color:var(--muted);font-size:13px;}
+  .stat-line{display:flex;gap:14px;color:#c9c6bd;font-size:12.5px;margin-top:4px;}
+  .card-body .stat-line{color:var(--muted);margin-top:2px;}
+  .post-card{background:var(--paper);color:var(--ink);border-radius:2px;padding:18px 20px;margin-bottom:16px;}
+  .post-head{display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted);margin-bottom:8px;}
+  .post-content{font-size:14.5px;line-height:1.6;margin-bottom:10px;white-space:pre-wrap;}
+  .post-actions{font-size:12.5px;color:var(--gold);cursor:pointer;}
+  .reply-block{margin-top:12px;padding-left:16px;border-left:2px solid var(--line);}
+  .reply-item{font-size:13px;margin-bottom:10px;}
+  .reply-item .who{font-weight:600;margin-right:6px;}
+  .reply-form{display:flex;gap:8px;margin-top:10px;}
+  .reply-form input{flex:1;}
+  .comment-section{margin-top:36px;border-top:1px solid var(--line);padding-top:24px;}
+  .comment-item{padding:12px 0;border-bottom:1px solid var(--line);font-size:13.5px;}
+  .comment-item .who{font-weight:600;margin-right:6px;}
+  .comment-item .time{color:var(--muted);font-size:11px;}
+  .comment-form{display:flex;gap:8px;margin-top:14px;}
+  .comment-form input{flex:1;}
+  .page-nav{display:flex;align-items:center;justify-content:space-between;margin-top:32px;padding-top:20px;border-top:1px solid var(--line);}
+  .page-nav-btn{padding:9px 16px;border-radius:2px;border:1px solid var(--ink);background:transparent;color:var(--ink);font-size:13px;font-weight:600;transition:background .15s ease,color .15s ease;}
+  .page-nav-btn:hover:not(:disabled){background:var(--ink);color:var(--paper);}
+  .page-nav-btn:disabled{opacity:0.3;cursor:default;}
+  .page-indicator{font-size:12px;color:var(--muted);letter-spacing:0.5px;}
+  @keyframes pageIn{
+    from{ opacity:0; transform:translateX(18px); }
+    to{ opacity:1; transform:translateX(0); }
+  }
+  @keyframes coverFade{
+    from{ opacity:0; transform:scale(0.985); }
+    to{ opacity:1; transform:scale(1); }
+  }
+  .page-anim{animation:pageIn .38s cubic-bezier(.22,.68,.36,1);}
+  .reader-wrap{animation:coverFade .3s ease;}
+  .toc-item{transition:background .15s ease,color .15s ease;}
+  .card{transition:transform .18s ease, box-shadow .18s ease;}
+  .profile-head{background:var(--paper);color:var(--ink);border-radius:2px;padding:32px 28px;display:flex;align-items:center;gap:22px;margin-bottom:32px;flex-wrap:wrap;}
+  .profile-head .name{font-family:'Fraunces',serif;font-weight:700;font-size:24px;}
+  .profile-head .sub{color:var(--muted);font-size:13px;margin-top:4px;}
+  .cat-filter{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:22px;}
+  .cat-pill{padding:6px 14px;border-radius:20px;border:1px solid rgba(214,183,106,0.35);background:transparent;color:#c9c6bd;font-size:12.5px;font-weight:600;transition:background .15s ease,color .15s ease,border-color .15s ease;}
+  .cat-pill:hover{border-color:var(--gold);color:var(--paper);}
+  .cat-pill.active{background:var(--gold);color:var(--navy);border-color:var(--gold);}
+  body.reading-mode #siteHeader{display:none;}
+  body.reading-mode #globalErrorBanner{display:none !important;}
+  body.reading-mode #updateBanner{display:none !important;}
+  body.reading-mode main{max-width:100%;padding:0;margin:0;}
+  body.reading-mode .reader-wrap{border-radius:0;min-height:100vh;}
+  .reader-topbar{
+    position:sticky;top:0;z-index:30;display:flex;align-items:center;justify-content:space-between;
+    padding:14px 20px;background:var(--paper);border-bottom:1px solid var(--line);
+  }
+  .reader-topbar .exit-btn{background:none;border:none;font-size:22px;color:var(--ink);line-height:1;}
+  .reader-topbar .title-mini{font-family:'Fraunces',serif;font-weight:600;font-size:14px;color:var(--ink);max-width:60vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .follow-btn{padding:6px 14px;border-radius:20px;border:1px solid var(--gold);background:transparent;color:var(--gold);font-size:12px;font-weight:600;margin-left:10px;transition:background .15s ease,color .15s ease,transform .12s ease;}
+  .follow-btn:active{transform:scale(0.96);}
+  .follow-btn.following{background:var(--gold);color:var(--navy);}
+  .follower-count{font-size:12px;color:var(--muted);margin-left:4px;}
+  .avatar-circle{width:26px;height:26px;border-radius:50%;object-fit:cover;background:var(--gold);display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--navy);vertical-align:middle;}
+  .avatar-circle.sm{width:20px;height:20px;font-size:9px;}
+  .avatar-circle.lg{width:88px;height:88px;font-size:28px;}
+  .avatar-row{display:flex;align-items:center;gap:8px;}
+  .avatar-upload-box{display:flex;align-items:center;gap:18px;margin-bottom:24px;}
+  @media(max-width:760px){
+    header{flex-wrap:nowrap;padding:14px 18px;}
+    .hamburger{display:block;}
+    .header-actions{
+      display:flex;position:fixed;top:64px;left:0;right:0;bottom:0;z-index:55;
+      background:var(--navy);flex-direction:column;align-items:stretch;justify-content:flex-start;
+      padding:20px 20px 40px;overflow-y:auto;gap:14px;
+      transform:translateY(-14px);opacity:0;pointer-events:none;visibility:hidden;
+      transition:transform .22s cubic-bezier(.22,.68,.36,1),opacity .18s ease,visibility 0s linear .22s;
+    }
+    .header-actions.show{transform:translateY(0);opacity:1;pointer-events:auto;visibility:visible;transition:transform .22s cubic-bezier(.22,.68,.36,1),opacity .18s ease,visibility 0s linear 0s;}
+    .navsearch{max-width:100%;order:1;}
+    .header-actions .btn, .header-actions a.btn{width:100%;text-align:center;order:2;}
+    #bellWrap{width:100%;order:3;}
+    #bellWrap .btn{width:100%;text-align:left;}
+    #notifPanel{position:static;width:100%;margin-top:8px;box-shadow:none;border:1px solid rgba(214,183,106,0.2);}
+    .navactions{flex-direction:column;align-items:stretch;gap:10px;order:4;}
+    .navactions .pill{text-align:center;justify-content:center;display:flex;align-items:center;gap:6px;}
+    .hero{flex-direction:column;align-items:flex-start;padding:44px 20px 36px;}
+    .hero h1{font-size:32px;}
+    .hero-stack{flex-wrap:wrap;}
+    main{padding:32px 18px 80px;}
+    .reader-body{flex-direction:column;}
+    .toc{width:100%;border-right:none;border-bottom:1px solid var(--line);display:flex;overflow-x:auto;padding:12px;}
+    .row2{grid-template-columns:1fr;}
+    table{display:block;overflow-x:auto;white-space:nowrap;-webkit-overflow-scrolling:touch;}
+    .reader-topbar{padding:12px 16px;}
+    .chapter-content{padding:26px 20px;}
+  }
+</style>
+</head>
+<body>
+
+<div id="globalErrorBanner" style="display:none;background:#7a2e2e;color:#fff;font-size:13px;padding:10px 28px;text-align:center;"></div>
+<div id="updateBanner" style="display:none;background:var(--gold);color:var(--navy);font-size:13px;padding:10px 28px;text-align:center;font-weight:600;">
+  Versi baru Rak Kata tersedia. <button onclick="applyAppUpdate()" style="margin-left:8px;padding:5px 14px;border-radius:20px;border:none;background:var(--navy);color:var(--paper);font-size:12.5px;font-weight:700;cursor:pointer;">Update Sekarang</button>
+</div>
+<header id="siteHeader">
+  <div class="logo"><div class="mark"><span>R</span></div> Rak Kata</div>
+  <button class="hamburger" id="hamburgerBtn" onclick="toggleMobileMenu()">☰</button>
+  <div class="header-actions" id="headerActions">
+    <div class="navsearch"><input id="searchInput" type="text" placeholder="Cari judul atau genre novel..."></div>
+    <button class="btn btn-ghost" onclick="showCommunity()">Komunitas</button>
+    <a class="btn btn-ghost" href="https://whatsapp.com/channel/0029Vb8Wr2MDjiOiUT9m9y2R" target="_blank" rel="noopener">Saluran WA</a>
+    <button class="btn btn-solid" id="installBtn" style="display:none;" onclick="installApp()">📲 Pasang Aplikasi</button>
+    <div id="bellWrap" style="display:none;position:relative;">
+      <button class="btn btn-ghost" onclick="toggleNotifPanel()" style="position:relative;">🔔<span id="notifBadge" style="display:none;position:absolute;top:2px;right:2px;background:var(--burgundy);color:#fff;font-size:9px;padding:1px 5px;border-radius:20px;"></span></button>
+      <div id="notifPanel" style="display:none;position:absolute;right:0;top:44px;width:320px;max-height:420px;overflow-y:auto;background:var(--paper);color:var(--ink);border-radius:2px;box-shadow:0 12px 30px rgba(0,0,0,0.4);z-index:60;"></div>
+    </div>
+    <div class="navactions" id="navActions"></div>
+  </div>
+</header>
+
+<div class="hero" id="heroSection">
+  <div class="hero-text">
+    <div class="eyebrow">Perpustakaan digital bersama</div>
+    <h1>Tulis kisahmu, baca kisah mereka.</h1>
+    <p>Rak Kata adalah tempat siapa saja bisa membaca novel karya penulis lain secara gratis, dan menerbitkan karyanya sendiri setelah terverifikasi sebagai penulis.</p>
+    <div class="hero-stack">
+      <button class="btn btn-solid" onclick="scrollToLibrary()">Jelajahi Novel</button>
+      <button class="btn" onclick="handleWriterCta()">Jadi Penulis</button>
+    </div>
+  </div>
+  <div class="spine-stack">
+    <div class="spine"></div><div class="spine"></div><div class="spine"></div><div class="spine"></div><div class="spine"></div>
+  </div>
+</div>
+
+<main>
+  <div id="libraryView">
+    <div class="section-title"><h2>Seri Novel</h2><span class="count" id="seriesCount"></span></div>
+    <div class="grid" id="seriesGrid"></div>
+    <div class="section-title"><h2>Semua Novel</h2><span class="count" id="novelCount"></span></div>
+    <div class="cat-filter" id="categoryFilter"></div>
+    <div class="grid" id="novelGrid"></div>
+  </div>
+
+  <div id="readerView" style="display:none;"></div>
+  <div id="dashboardView" style="display:none;"></div>
+  <div id="communityView" style="display:none;"></div>
+  <div id="profileView" style="display:none;"></div>
+  <div id="seriesView" style="display:none;"></div>
+  <div id="historyView" style="display:none;"></div>
+  <div id="adminView" style="display:none;"></div>
+</main>
+
+<footer>Rak Kata — perpustakaan digital bersama.<br>
+  <a href="https://whatsapp.com/channel/0029Vb8Wr2MDjiOiUT9m9y2R" target="_blank" rel="noopener" style="color:var(--gold-light);">Ikuti Saluran WhatsApp kami</a>
+  <div style="margin-top:10px;color:#4a4a46;font-size:11px;">© 2026 Rak Kata. Seluruh hak cipta atas karya tetap milik penulis masing-masing. · <span id="appVersion">v1.8.0</span></div>
+</footer>
+
+<!-- ===== MODAL: LOGIN ===== -->
+<div class="overlay" id="overlayLogin">
+  <div class="modal">
+    <button class="close" onclick="closeModal('overlayLogin')">&times;</button>
+    <h3>Masuk</h3>
+    <div class="sub">Masuk untuk membaca dan menulis di Rak Kata.</div>
+    <label>Nickname</label>
+    <input type="text" id="loginNick" placeholder="nickname kamu">
+    <label>Kata sandi</label>
+    <input type="password" id="loginPass" placeholder="••••••••">
+    <div class="error-msg" id="loginError"></div>
+    <button class="primary-btn" onclick="doLogin()">Masuk</button>
+    <div class="switcher">Belum punya akun? <a onclick="switchModal('overlayLogin','overlayRegister')">Daftar di sini</a></div>
+  </div>
+</div>
+
+<!-- ===== MODAL: REGISTER ===== -->
+<div class="overlay" id="overlayRegister">
+  <div class="modal">
+    <button class="close" onclick="closeModal('overlayRegister')">&times;</button>
+    <h3>Daftar Akun</h3>
+    <div class="sub">Akun dasar bisa langsung membaca semua novel. Untuk menerbitkan novel, verifikasi sebagai penulis dulu ya.</div>
+    <label>Nickname</label>
+    <input type="text" id="regNick" placeholder="nickname unik kamu">
+    <label>Kata sandi</label>
+    <input type="password" id="regPass" placeholder="minimal 6 karakter">
+    <div class="error-msg" id="regError"></div>
+    <button class="primary-btn" onclick="doRegister()">Buat Akun</button>
+    <div class="switcher">Sudah punya akun? <a onclick="switchModal('overlayRegister','overlayLogin')">Masuk</a></div>
+  </div>
+</div>
+
+<!-- ===== MODAL: VERIFIKASI PENULIS ===== -->
+<div class="overlay" id="overlayVerify">
+  <div class="modal wide">
+    <button class="close" onclick="closeModal('overlayVerify')">&times;</button>
+    <h3>Verifikasi Data Penulis</h3>
+    <div class="sub">Semua kolom di bawah ini wajib diisi agar pengajuan bisa diproses admin.</div>
+
+    <div class="row2">
+      <div><label>Nama lengkap (sesuai KTP)</label><input type="text" id="vFullname"></div>
+      <div><label>Nomor identitas (KTP/NIK)</label><input type="text" id="vIdnum"></div>
+    </div>
+    <div class="row2">
+      <div><label>Nomor telepon aktif</label><input type="tel" id="vPhone"></div>
+      <div><label>Tanggal lahir</label><input type="text" id="vDob" placeholder="DD/MM/YYYY"></div>
+    </div>
+    <label>Alamat domisili</label>
+    <textarea id="vAddress" rows="2"></textarea>
+    <label>Genre/topik yang ingin ditulis</label>
+    <input type="text" id="vGenre" placeholder="mis. fantasi, romansa, thriller">
+    <label>Ceritakan singkat pengalaman menulismu</label>
+    <textarea id="vBio" rows="3"></textarea>
+
+    <label style="margin-top:18px;">Syarat dan Ketentuan Penulis</label>
+    <div class="tnc-box">
+      <h4>1. Keaslian Karya</h4>
+      Karya yang diunggah harus buatan sendiri, bukan plagiat atau terjemahan tanpa izin dari karya orang lain.
+      <h4>2. Kebenaran Data</h4>
+      Data identitas yang diisi pada formulir ini harus benar dan dapat dipertanggungjawabkan. Data palsu dapat menyebabkan pengajuan ditolak atau akun diblokir.
+      <h4>3. Konten Dilarang</h4>
+      Dilarang mengunggah konten yang mengandung ujaran kebencian, eksploitasi anak, kekerasan ekstrem, atau pelanggaran hukum lainnya.
+      <h4>4. Moderasi</h4>
+      Admin berhak meninjau, menunda, atau menolak pengajuan maupun karya yang diunggah tanpa perlu memberi alasan rinci.
+      <h4>5. Hak Cipta</h4>
+      Penulis tetap memegang hak cipta atas karyanya, namun memberi izin kepada Rak Kata untuk menampilkan karya tersebut kepada pembaca di platform ini.
+      <h4>6. Perubahan Status</h4>
+      Status verifikasi dapat dicabut sewaktu-waktu apabila ditemukan pelanggaran terhadap syarat dan ketentuan ini.
+    </div>
+    <div class="checkrow">
+      <input type="checkbox" id="vAgree">
+      <span>Saya menyatakan bahwa seluruh data yang saya isi adalah benar, dan saya telah membaca serta menyetujui <a onclick="event.preventDefault()">Syarat dan Ketentuan Penulis</a> di atas.</span>
+    </div>
+    <div class="error-msg" id="verifyError"></div>
+    <div class="success-msg" id="verifySuccess"></div>
+    <button class="primary-btn" onclick="submitVerification()">Ajukan Verifikasi</button>
+  </div>
+</div>
+
+<!-- ===== MODAL: UPLOAD NOVEL ===== -->
+<div class="overlay" id="overlayUpload">
+  <div class="modal wide">
+    <button class="close" onclick="closeModal('overlayUpload')">&times;</button>
+    <h3>Unggah Novel Baru</h3>
+    <div class="sub">Isi detail novel dan tambahkan minimal satu bab.</div>
+    <label>Judul Novel</label>
+    <input type="text" id="nTitle">
+    <label>Genre</label>
+    <input type="text" id="nGenre" placeholder="mis. Fantasi">
+    <label>Kategori</label>
+    <select id="nCategory">
+      <option value="Romansa">Romansa</option>
+      <option value="Fantasi">Fantasi</option>
+      <option value="Horror">Horror</option>
+      <option value="Misteri/Thriller">Misteri / Thriller</option>
+      <option value="Fiksi Ilmiah">Fiksi Ilmiah</option>
+      <option value="Petualangan">Petualangan</option>
+      <option value="Drama">Drama</option>
+      <option value="Komedi">Komedi</option>
+      <option value="Slice of Life">Slice of Life</option>
+      <option value="Sejarah">Sejarah</option>
+      <option value="Non-Fiksi">Non-Fiksi</option>
+      <option value="Lainnya">Lainnya</option>
+    </select>
+    <label>Sinopsis singkat</label>
+    <textarea id="nSynopsis" rows="3"></textarea>
+    <label>Seri (opsional)</label>
+    <select id="nSeriesSelect"><option value="">— Tanpa seri —</option></select>
+    <div style="margin:8px 0 -4px;color:var(--muted);font-size:12px;">Atau buat seri baru (mengabaikan pilihan di atas):</div>
+    <input type="text" id="nNewSeries" placeholder="mis. Sejarah Islam" style="margin-top:8px;">
+    <label>Warna sampul</label>
+    <select id="nColor">
+      <option value="#d6b76a">Emas</option>
+      <option value="#a8563f">Bata</option>
+      <option value="#4f6e5e">Hijau tua</option>
+      <option value="#5c6ea8">Biru</option>
+      <option value="#8a5c8a">Ungu</option>
+    </select>
+    <div id="chapterList" style="margin-top:18px;"></div>
+    <button class="btn" style="margin-top:6px;" onclick="addChapterField()">+ Tambah Bab</button>
+    <div class="error-msg" id="uploadError"></div>
+    <button class="primary-btn" onclick="submitNovel()">Terbitkan Novel</button>
+  </div>
+</div>
+
+<!-- ===== MODAL: ATUR SERI NOVEL (untuk novel yang sudah terbit) ===== -->
+<div class="overlay" id="overlaySeriesEdit">
+  <div class="modal">
+    <button class="close" onclick="closeModal('overlaySeriesEdit')">&times;</button>
+    <h3>Atur Seri Novel</h3>
+    <div class="sub" id="seriesEditNovelTitle">Masukkan novel ini ke dalam seri, atau lepaskan dari seri yang lama.</div>
+    <label>Pilih seri yang sudah ada</label>
+    <select id="esSeriesSelect"><option value="">— Tanpa seri —</option></select>
+    <div style="margin:8px 0 -4px;color:var(--muted);font-size:12px;">Atau buat seri baru (mengabaikan pilihan di atas):</div>
+    <input type="text" id="esNewSeries" placeholder="mis. Sejarah Islam" style="margin-top:8px;">
+    <div class="error-msg" id="seriesEditError"></div>
+    <button class="primary-btn" onclick="submitSeriesEdit()">Simpan Seri</button>
+  </div>
+</div>
+
+<script>
+/* =====================================================================
+   KONFIGURASI BACKEND — Supabase (proyek "Aksara")
+   Password tidak pernah dikirim/disimpan mentah: semua login/daftar
+   lewat fungsi database (RPC) yang meng-hash password dengan pgcrypto
+   di sisi server. Sesi disimpan sebagai token acak (bukan password).
+   ===================================================================== */
+const SUPABASE_CONFIG = {
+  url: "https://roqpmseatbdctutqlqop.supabase.co",
+  publishableKey: "sb_publishable__IbhYsmsrnr3o2hL5yf1cg_nINbiRSF"
+};
+const sb = supabase.createClient(SUPABASE_CONFIG.url, SUPABASE_CONFIG.publishableKey);
+const APP_VERSION = "1.8.2";
+document.addEventListener("DOMContentLoaded", ()=>{
+  const vEl = document.getElementById("appVersion");
+  if(vEl) vEl.textContent = "v" + APP_VERSION;
+});
+
+function showGlobalError(msg){
+  const el = document.getElementById("globalErrorBanner");
+  el.textContent = "Gangguan koneksi: " + msg;
+  el.style.display = "block";
+}
+window.addEventListener("error", e=>showGlobalError(e.message));
+window.addEventListener("unhandledrejection", e=>showGlobalError((e.reason && (e.reason.message||JSON.stringify(e.reason))) || String(e.reason)));
+
+let session = JSON.parse(localStorage.getItem("rakkata_session") || "null"); // {id,nickname,role,writer_verified,token}
+let novelsCache = [];
+let seriesCache = [];
+let pendingChapters = [];
+
+function rpcError(err){ return err?.message || "Terjadi kesalahan, coba lagi."; }
+
+/* =====================================================================
+   UTIL
+   ===================================================================== */
+function currentUser(){ return session; }
+function openModal(id){ document.getElementById(id).classList.add("show"); }
+function closeModal(id){ document.getElementById(id).classList.remove("show"); clearErrors(); }
+function switchModal(from,to){ closeModal(from); openModal(to); }
+function clearErrors(){ document.querySelectorAll(".error-msg").forEach(e=>{e.classList.remove("show"); e.textContent="";}); }
+function showError(id,msg){ const el=document.getElementById(id); el.textContent=msg; el.classList.add("show"); }
+function showSuccess(id,msg){ const el=document.getElementById(id); el.textContent=msg; el.classList.add("show"); }
+function scrollToLibrary(){ document.getElementById("libraryView").scrollIntoView({behavior:"smooth"}); }
+function toggleMobileMenu(){
+  document.getElementById("headerActions").classList.toggle("show");
+}
+function closeMobileMenu(){
+  document.getElementById("headerActions").classList.remove("show");
+}
+
+/* =====================================================================
+   AUTH
+   ===================================================================== */
+function setSession(row){
+  session = { id:row.id, nickname:row.nickname, role:row.role, writer_verified:row.writer_verified, avatar_url:row.avatar_url||null, token:row.token };
+  localStorage.setItem("rakkata_session", JSON.stringify(session));
+}
+async function doLogin(){
+  clearErrors();
+  const nick = document.getElementById("loginNick").value.trim();
+  const pass = document.getElementById("loginPass").value;
+  if(!nick || !pass){ showError("loginError","Isi nickname dan kata sandi."); return; }
+  const { data, error } = await sb.rpc('login_user', { p_nickname: nick, p_password: pass });
+  if(error || !data || !data.length){ showError("loginError", error ? rpcError(error) : "Nickname atau kata sandi salah."); return; }
+  setSession(data[0]);
+  closeModal("overlayLogin");
+  document.getElementById("loginNick").value="";
+  document.getElementById("loginPass").value="";
+  await renderAll();
+}
+async function doRegister(){
+  clearErrors();
+  const nick = document.getElementById("regNick").value.trim();
+  const pass = document.getElementById("regPass").value;
+  if(nick.length<3){ showError("regError","Nickname minimal 3 karakter."); return; }
+  if(pass.length<6){ showError("regError","Kata sandi minimal 6 karakter."); return; }
+  const { data, error } = await sb.rpc('register_user', { p_nickname: nick, p_password: pass });
+  if(error || !data || !data.length){ showError("regError", rpcError(error)); return; }
+  setSession(data[0]);
+  closeModal("overlayRegister");
+  document.getElementById("regNick").value="";
+  document.getElementById("regPass").value="";
+  await renderAll();
+}
+async function doLogout(){
+  closeMobileMenu();
+  session=null; localStorage.removeItem("rakkata_session");
+  document.getElementById("dashboardView").style.display="none";
+  document.getElementById("readerView").style.display="none";
+  document.getElementById("seriesView").style.display="none";
+  document.getElementById("libraryView").style.display="block";
+  document.getElementById("heroSection").style.display="flex";
+  await renderAll();
+}
+
+/* =====================================================================
+   NAV RENDER
+   ===================================================================== */
+function renderNav(){
+  const el = document.getElementById("navActions");
+  const user = currentUser();
+  const bellWrap = document.getElementById("bellWrap");
+  if(!user){
+    bellWrap.style.display="none";
+    el.innerHTML = `
+      <button class="btn btn-ghost" onclick="openModal('overlayLogin')">Masuk</button>
+      <button class="btn btn-solid" onclick="openModal('overlayRegister')">Daftar</button>`;
+    return;
+  }
+  bellWrap.style.display="inline-block";
+  refreshNotifBadge();
+  let roleLabel = user.role==="admin" ? "Admin" : (user.writer_verified ? "Penulis" : "Pembaca");
+  el.innerHTML = `
+    <span class="pill" style="color:var(--gold-light)">${avatarHtml(user.avatar_url, user.nickname, 'sm')} ${roleLabel} · ${escapeHtml(user.nickname)}</span>
+    <button class="btn btn-ghost" onclick="showHistory()">Riwayat</button>
+    <button class="btn btn-ghost" onclick="showDashboard()">Dasbor</button>
+    ${user.role==="admin" ? `<button class="btn btn-ghost" onclick="showAdminPanel()">Panel Admin</button>` : ""}
+    <button class="btn" onclick="doLogout()">Keluar</button>`;
+}
+async function refreshNotifBadge(){
+  const user = currentUser();
+  if(!user) return;
+  const { data } = await sb.rpc('unread_notification_count', { p_token: user.token });
+  const badge = document.getElementById("notifBadge");
+  if(data && data > 0){ badge.textContent = data > 9 ? "9+" : data; badge.style.display="block"; }
+  else { badge.style.display="none"; }
+}
+async function toggleNotifPanel(){
+  const panel = document.getElementById("notifPanel");
+  if(panel.style.display === "block"){ panel.style.display="none"; return; }
+  const user = currentUser();
+  panel.innerHTML = `<div class="notif-empty">Memuat...</div>`;
+  panel.style.display = "block";
+  const { data, error } = await sb.rpc('get_notifications', { p_token: user.token });
+  if(error || !data || data.length===0){ panel.innerHTML = `<div class="notif-empty">Belum ada notifikasi.</div>`; }
+  else {
+    panel.innerHTML = data.map(n=>`
+      <div class="notif-item ${n.is_read?'':'unread'}">
+        ${escapeHtml(n.message)}
+        <div class="time">${timeAgo(n.created_at)}</div>
+      </div>`).join("");
+  }
+  await sb.rpc('mark_notifications_read', { p_token: user.token });
+  refreshNotifBadge();
+}
+document.addEventListener("click", e=>{
+  const wrap = document.getElementById("bellWrap");
+  if(wrap && !wrap.contains(e.target)) document.getElementById("notifPanel").style.display="none";
+  const actions = document.getElementById("headerActions");
+  const hamburger = document.getElementById("hamburgerBtn");
+  if(actions && actions.classList.contains("show") && !actions.contains(e.target) && e.target !== hamburger){
+    actions.classList.remove("show");
+  }
+});
+
+async function handleWriterCta(){
+  const user = currentUser();
+  if(!user){ openModal('overlayLogin'); return; }
+  if(user.writer_verified){ showDashboard(); openUploadModal(); return; }
+  const { data } = await sb.rpc('my_writer_request_status', { p_token: user.token });
+  if(data === "pending"){ alert("Pengajuan verifikasi kamu masih menunggu peninjauan admin."); return; }
+  openModal('overlayVerify');
+}
+
+/* =====================================================================
+   LIBRARY
+   ===================================================================== */
+async function fetchNovels(){
+  const { data, error } = await sb
+    .from('novels')
+    .select('id, title, genre, synopsis, color, author_name, author_id, is_official, views, created_at, series_id, series(name,color), category, chapters(id, title, content, order_index)')
+    .order('created_at', { ascending:false });
+  if(error){ console.error(error); showGlobalError(error.message || JSON.stringify(error)); novelsCache = []; return; }
+  novelsCache = (data||[]).map(n=>({
+    id:n.id, title:n.title, genre:n.genre, synopsis:n.synopsis, color:n.color,
+    authorName:n.author_name, authorId:n.author_id, isOfficial:n.is_official, views:n.views||0, createdAt:n.created_at,
+    seriesId:n.series_id, seriesName:n.series ? n.series.name : null, category:n.category || "Lainnya",
+    chapters:(n.chapters||[]).slice().sort((a,b)=>a.order_index-b.order_index)
+  }));
+}
+async function fetchSeries(){
+  const { data, error } = await sb.from('series').select('*').order('name', { ascending:true });
+  if(error){ console.error(error); seriesCache = []; return; }
+  seriesCache = data||[];
+}
+function seriesNovelCount(seriesId){
+  return novelsCache.filter(n=>n.seriesId===seriesId).length;
+}
+function renderSeriesGrid(){
+  const grid = document.getElementById("seriesGrid");
+  document.getElementById("seriesCount").textContent = seriesCache.length + " seri";
+  if(seriesCache.length===0){
+    grid.innerHTML = `<div class="empty">Belum ada seri. Penulis terverifikasi bisa membuat seri baru saat menerbitkan novel — mis. "Sejarah Islam" untuk kisah-kisah tokoh sejarah.</div>`;
+    return;
+  }
+  grid.innerHTML = seriesCache.map(s=>`
+    <div class="card" onclick="openSeriesDetail('${s.id}')">
+      <div class="card-cover" style="background:${s.color || '#d6b76a'}">📚 ${escapeHtml(s.name)}</div>
+      <div class="card-body">
+        <div class="genre">Seri</div>
+        <div class="title">${escapeHtml(s.name)}</div>
+        <div class="stat-line">${seriesNovelCount(s.id)} novel</div>
+        <div class="syn">${escapeHtml(s.description||"")}</div>
+      </div>
+    </div>`).join("");
+}
+let activeCategory = "";
+function renderCategoryFilter(){
+  const el = document.getElementById("categoryFilter");
+  if(!el) return;
+  const cats = [...new Set(novelsCache.map(n=>n.category||"Lainnya"))].sort();
+  if(cats.length===0){ el.innerHTML = ""; return; }
+  el.innerHTML = `<button class="cat-pill ${activeCategory===''?'active':''}" onclick="setCategoryFilter('')">Semua</button>` +
+    cats.map(c=>`<button class="cat-pill ${activeCategory===c?'active':''}" onclick="setCategoryFilter('${c.replace(/'/g,"\\'")}')">${escapeHtml(c)}</button>`).join("");
+}
+function setCategoryFilter(cat){
+  activeCategory = cat;
+  renderCategoryFilter();
+  renderLibrary(document.getElementById("searchInput").value);
+}
+function renderLibrary(filter){
+  const grid = document.getElementById("novelGrid");
+  const list = novelsCache.filter(n=>{
+    if(activeCategory && (n.category||"Lainnya") !== activeCategory) return false;
+    if(!filter) return true;
+    const f=filter.toLowerCase();
+    return n.title.toLowerCase().includes(f) || n.genre.toLowerCase().includes(f) || n.authorName.toLowerCase().includes(f) || (n.seriesName||"").toLowerCase().includes(f);
+  });
+  document.getElementById("novelCount").textContent = list.length + " novel";
+  if(list.length===0){ grid.innerHTML = `<div class="empty">Belum ada novel yang cocok.</div>`; return; }
+  grid.innerHTML = list.map(n=>`
+    <div class="card" onclick="openReader('${n.id}')">
+      <div class="card-cover" style="background:${n.color || '#d6b76a'}">${escapeHtml(n.title)}</div>
+      <div class="card-body">
+        <div class="genre">${escapeHtml(n.category||n.genre)}</div>
+        <div class="title">${escapeHtml(n.title)}</div>
+        <div class="author-line author">oleh <a style="color:inherit;text-decoration:underline;" onclick="event.stopPropagation();showProfile('${n.authorId||''}','${escapeHtml(n.authorName)}')">${escapeHtml(n.authorName)}</a>${n.isOfficial?verifiedBadgeSvg():""}</div>
+        ${n.seriesId ? `<div class="stat-line"><a style="color:var(--gold);cursor:pointer;text-decoration:underline;" onclick="event.stopPropagation();openSeriesDetail('${n.seriesId}')">📚 ${escapeHtml(n.seriesName||"")}</a></div>` : ""}
+        <div class="stat-line">👁 ${n.views||0} dibaca</div>
+        <div class="syn">${escapeHtml(n.synopsis||"")}</div>
+      </div>
+    </div>`).join("");
+}
+document.getElementById("searchInput").addEventListener("input", e=>renderLibrary(e.target.value));
+
+function escapeHtml(str){
+  const d=document.createElement("div"); d.textContent = str||""; return d.innerHTML;
+}
+async function uploadAvatar(){
+  clearErrors();
+  const user = currentUser();
+  const fileInput = document.getElementById("avatarFile");
+  const file = fileInput.files[0];
+  if(!file){ showError("avatarError","Pilih file gambar dulu."); return; }
+  if(file.size > 2*1024*1024){ showError("avatarError","Ukuran foto maksimal 2MB."); return; }
+  const ext = file.name.split('.').pop();
+  const path = `${user.id}-${Date.now()}.${ext}`;
+  const { error: upErr } = await sb.storage.from('avatars').upload(path, file, { upsert:true });
+  if(upErr){ showError("avatarError", upErr.message || "Gagal mengunggah foto."); return; }
+  const { data: pub } = sb.storage.from('avatars').getPublicUrl(path);
+  const { error: rpcErr } = await sb.rpc('update_avatar', { p_token: user.token, p_avatar_url: pub.publicUrl });
+  if(rpcErr){ showError("avatarError", rpcError(rpcErr)); return; }
+  session.avatar_url = pub.publicUrl;
+  localStorage.setItem("rakkata_session", JSON.stringify(session));
+  renderNav();
+  showDashboard();
+  const view = document.getElementById("dashboardView");
+  view.querySelectorAll(".tab").forEach(t=>{ if(t.dataset.tab==="profile") switchTab(t,"profile"); });
+}
+function verifiedBadgeSvg(){
+  return `<span class="verified-badge" title="Akun resmi Rak Kata"><svg viewBox="0 0 24 24"><path d="M9 16.2l-3.5-3.5L4 14.2l5 5 11-11-1.5-1.5z"/></svg></span>`;
+}
+function avatarHtml(url, nickname, size){
+  const cls = size==="lg" ? "avatar-circle lg" : (size==="sm" ? "avatar-circle sm" : "avatar-circle");
+  if(url) return `<img class="${cls}" src="${url}" alt="${escapeHtml(nickname||'')}">`;
+  const initial = (nickname||"?").trim().charAt(0).toUpperCase();
+  return `<span class="${cls}">${initial}</span>`;
+}
+
+/* =====================================================================
+   READER
+   ===================================================================== */
+const PARAS_PER_PAGE = 4;
+function chunkArray(arr, size){
+  const out = [];
+  for(let i=0;i<arr.length;i+=size) out.push(arr.slice(i,i+size));
+  return out.length ? out : [[]];
+}
+function openReader(novelId, chapterIdx, pageIdx){
+  const novel = novelsCache.find(n=>n.id===novelId);
+  if(!novel) return;
+  chapterIdx = chapterIdx || 0;
+  hideAllViews();
+  const view = document.getElementById("readerView");
+  view.style.display="block";
+  document.body.classList.add("reading-mode");
+  const chapter = novel.chapters[chapterIdx];
+  const paragraphs = (chapter.content||"").split("\n").filter(p=>p.trim());
+  const pages = chunkArray(paragraphs, PARAS_PER_PAGE);
+  if(pageIdx === 'last') pageIdx = pages.length - 1;
+  pageIdx = pageIdx || 0;
+  if(pageIdx < 0) pageIdx = 0;
+  if(pageIdx > pages.length-1) pageIdx = pages.length-1;
+  const isFirstPage = pageIdx === 0;
+  const isLastPage = pageIdx === pages.length-1;
+  const hasPrevChapter = chapterIdx > 0;
+  const hasNextChapter = chapterIdx < novel.chapters.length - 1;
+
+  let prevAttr, prevLabel;
+  if(!isFirstPage){ prevAttr = `onclick="openReader('${novel.id}',${chapterIdx},${pageIdx-1})"`; prevLabel = "← Halaman Sebelumnya"; }
+  else if(hasPrevChapter){ prevAttr = `onclick="openReader('${novel.id}',${chapterIdx-1},'last')"`; prevLabel = "← Bab Sebelumnya"; }
+  else { prevAttr = "disabled"; prevLabel = "← Halaman Sebelumnya"; }
+
+  let nextAttr, nextLabel;
+  if(!isLastPage){ nextAttr = `onclick="openReader('${novel.id}',${chapterIdx},${pageIdx+1})"`; nextLabel = "Halaman Selanjutnya →"; }
+  else if(hasNextChapter){ nextAttr = `onclick="openReader('${novel.id}',${chapterIdx+1},0)"`; nextLabel = "Bab Selanjutnya →"; }
+  else { nextAttr = "disabled"; nextLabel = "Selesai →"; }
+
+  view.innerHTML = `
+    <div class="reader-topbar">
+      <button class="exit-btn" onclick="closeReader()">&larr;</button>
+      <span class="title-mini">${escapeHtml(novel.title)}</span>
+      <span style="width:22px;"></span>
+    </div>
+    <div class="reader-wrap">
+      <div class="reader-head">
+        <div class="genre">${escapeHtml(novel.category||novel.genre)}</div>
+        <h1>${escapeHtml(novel.title)}</h1>
+        <div class="meta">oleh <a style="color:inherit;text-decoration:underline;cursor:pointer" onclick="showProfile('${novel.authorId||''}','${escapeHtml(novel.authorName)}')">${escapeHtml(novel.authorName)}</a>${novel.isOfficial?verifiedBadgeSvg():""} · ${novel.chapters.length} bab · 👁 ${novel.views||0} dibaca</div>
+        <div id="followArea" style="margin-top:8px;"></div>
+      </div>
+      <div class="reader-body">
+        <div class="toc">
+          ${novel.chapters.map((c,i)=>`<div class="toc-item ${i===chapterIdx?'active':''}" onclick="openReader('${novel.id}',${i},0)">${escapeHtml(c.title)}</div>`).join("")}
+        </div>
+        <div class="chapter-content reading-font page-anim" key="${chapterIdx}-${pageIdx}">
+          ${isFirstPage ? `<h3>${escapeHtml(chapter.title)}</h3>` : ""}
+          ${pages[pageIdx].map(p=>`<p>${escapeHtml(p)}</p>`).join("") || "<p><em>(Bab ini belum punya isi.)</em></p>"}
+          <div class="page-nav">
+            <button class="page-nav-btn" ${prevAttr}>${prevLabel}</button>
+            <span class="page-indicator">Bab ${chapterIdx+1} · Hal. ${pageIdx+1}/${pages.length}</span>
+            <button class="page-nav-btn" ${nextAttr}>${nextLabel}</button>
+          </div>
+          <div class="comment-section" id="commentSection">Memuat komentar...</div>
+        </div>
+      </div>
+    </div>`;
+  window.scrollTo({top:0,behavior:"smooth"});
+  if(isFirstPage){
+    sb.rpc('record_view', { p_novel_id: novelId }).then(()=>{ novel.views = (novel.views||0) + 1; });
+  }
+  const rhUser = currentUser();
+  if(rhUser){
+    sb.rpc('record_reading_progress', { p_token: rhUser.token, p_novel_id: novelId, p_chapter_idx: chapterIdx, p_page_idx: pageIdx });
+  }
+  loadComments(novelId);
+  loadFollowArea(novel);
+}
+async function loadFollowArea(novel){
+  const el = document.getElementById("followArea");
+  if(!el) return;
+  const user = currentUser();
+  if(!novel.authorId){ el.innerHTML = `<span class="follower-count">Novel contoh bawaan platform.</span>`; return; }
+  if(user && user.id === novel.authorId){ el.innerHTML = `<span class="follower-count">Ini novel kamu sendiri.</span>`; return; }
+  if(!user){
+    const { data: count } = await sb.rpc('public_follower_count', { p_author_id: novel.authorId });
+    el.innerHTML = `<span class="follower-count">${count||0} pengikut · <a style="color:var(--burgundy);cursor:pointer" onclick="openModal('overlayLogin')">Masuk untuk mengikuti penulis</a></span>`;
+    return;
+  }
+  const { data } = await sb.rpc('follow_status', { p_token: user.token, p_author_id: novel.authorId });
+  const row = data && data[0];
+  const isFollowing = row ? row.is_following : false;
+  const count = row ? row.follower_count : 0;
+  el.innerHTML = `
+    <button class="follow-btn ${isFollowing?'following':''}" onclick="toggleFollowAuthor('${novel.authorId}')">${isFollowing?'✓ Mengikuti':'+ Ikuti Penulis'}</button>
+    <span class="follower-count">${count} pengikut</span>`;
+}
+async function toggleFollowAuthor(authorId){
+  const user = currentUser();
+  if(!user){ openModal('overlayLogin'); return; }
+  const { error } = await sb.rpc('toggle_follow', { p_token: user.token, p_author_id: authorId });
+  if(error){ alert(rpcError(error)); return; }
+  const novel = novelsCache.find(n=>n.authorId===authorId);
+  if(novel) loadFollowArea(novel);
+}
+async function loadComments(novelId){
+  const el = document.getElementById("commentSection");
+  if(!el) return;
+  const { data, error } = await sb.from('comments').select('id,nickname,avatar_url,content,created_at').eq('novel_id', novelId).order('created_at', {ascending:false});
+  const user = currentUser();
+  const formHtml = user ? `
+    <div class="comment-form">
+      <input type="text" id="commentInput" placeholder="Tulis komentar...">
+      <button class="btn btn-solid" onclick="postComment('${novelId}')">Kirim</button>
+    </div>` : `<div class="stat-line" style="margin-top:8px;"><a style="color:var(--burgundy);cursor:pointer" onclick="openModal('overlayLogin')">Masuk</a> dulu untuk berkomentar.</div>`;
+  if(error){
+    el.innerHTML = `<h3>Komentar</h3>${formHtml}`;
+    return;
+  }
+  el.innerHTML = `
+    <h3>Komentar (${data.length})</h3>
+    ${formHtml}
+    ${data.length===0 ? `<div class="stat-line" style="margin-top:14px;">Belum ada komentar.</div>` :
+      data.map(c=>`<div class="comment-item">${avatarHtml(c.avatar_url,c.nickname,'sm')} <span class="who">${escapeHtml(c.nickname)}</span><span class="time">${timeAgo(c.created_at)}</span><div>${escapeHtml(c.content)}</div></div>`).join("")}
+  `;
+}
+async function postComment(novelId){
+  const user = currentUser();
+  if(!user) { openModal('overlayLogin'); return; }
+  const input = document.getElementById("commentInput");
+  const content = input.value.trim();
+  if(!content) return;
+  const { error } = await sb.rpc('add_comment', { p_token: user.token, p_novel_id: novelId, p_content: content });
+  if(error){ alert(rpcError(error)); return; }
+  input.value = "";
+  loadComments(novelId);
+}
+function timeAgo(iso){
+  const diff = (Date.now() - new Date(iso).getTime())/1000;
+  if(diff<60) return "baru saja";
+  if(diff<3600) return Math.floor(diff/60)+" menit lalu";
+  if(diff<86400) return Math.floor(diff/3600)+" jam lalu";
+  return Math.floor(diff/86400)+" hari lalu";
+}
+function hideAllViews(){
+  document.body.classList.remove("reading-mode");
+  ["heroSection","libraryView","readerView","dashboardView","communityView","profileView","seriesView","historyView","adminView"]
+    .forEach(id=>{ const el=document.getElementById(id); if(el) el.style.display="none"; });
+}
+function closeReader(){
+  hideAllViews();
+  document.getElementById("heroSection").style.display="flex";
+  document.getElementById("libraryView").style.display="block";
+}
+
+/* =====================================================================
+   VERIFIKASI PENULIS
+   ===================================================================== */
+async function submitVerification(){
+  clearErrors();
+  const user = currentUser();
+  if(!user){ openModal('overlayLogin'); return; }
+  const data = {
+    fullname: document.getElementById("vFullname").value.trim(),
+    idnum: document.getElementById("vIdnum").value.trim(),
+    phone: document.getElementById("vPhone").value.trim(),
+    dob: document.getElementById("vDob").value.trim(),
+    address: document.getElementById("vAddress").value.trim(),
+    genre: document.getElementById("vGenre").value.trim(),
+    bio: document.getElementById("vBio").value.trim(),
+  };
+  const agree = document.getElementById("vAgree").checked;
+  for(const k in data){
+    if(!data[k]){ showError("verifyError","Semua kolom wajib diisi sebelum mengajukan."); return; }
+  }
+  if(!agree){ showError("verifyError","Kamu harus menyetujui Syarat dan Ketentuan Penulis terlebih dahulu."); return; }
+
+  const { error } = await sb.rpc('submit_writer_request', {
+    p_token: user.token, p_fullname: data.fullname, p_idnum: data.idnum, p_phone: data.phone,
+    p_dob: data.dob, p_address: data.address, p_genre: data.genre, p_bio: data.bio
+  });
+  if(error){ showError("verifyError", rpcError(error)); return; }
+  showSuccess("verifySuccess","Pengajuan terkirim! Menunggu peninjauan dari admin.");
+  setTimeout(()=>{ closeModal('overlayVerify'); document.getElementById("verifySuccess").classList.remove("show"); },1600);
+}
+
+/* =====================================================================
+   UPLOAD NOVEL
+   ===================================================================== */
+async function openUploadModal(){
+  const user = currentUser();
+  if(!user || !user.writer_verified){ alert("Kamu harus terverifikasi sebagai penulis dulu."); return; }
+  pendingChapters = [{title:"Bab 1", content:""}];
+  renderChapterFields();
+  document.getElementById("nTitle").value="";
+  document.getElementById("nGenre").value="";
+  document.getElementById("nSynopsis").value="";
+  document.getElementById("nNewSeries").value="";
+  await fetchSeries();
+  const sel = document.getElementById("nSeriesSelect");
+  sel.innerHTML = `<option value="">— Tanpa seri —</option>` + seriesCache.map(s=>`<option value="${s.id}">${escapeHtml(s.name)}</option>`).join("");
+  openModal('overlayUpload');
+}
+function addChapterField(){
+  pendingChapters.push({title:"Bab "+(pendingChapters.length+1), content:""});
+  renderChapterFields();
+}
+function renderChapterFields(){
+  const el = document.getElementById("chapterList");
+  el.innerHTML = pendingChapters.map((c,i)=>`
+    <div class="chapter-editor">
+      ${pendingChapters.length>1?`<button class="rm" onclick="removeChapter(${i})">Hapus</button>`:""}
+      <label>Judul Bab ${i+1}</label>
+      <input type="text" value="${escapeHtml(c.title)}" oninput="pendingChapters[${i}].title=this.value">
+      <label>Isi Bab</label>
+      <textarea rows="5" oninput="pendingChapters[${i}].content=this.value">${escapeHtml(c.content)}</textarea>
+    </div>`).join("");
+}
+function removeChapter(i){ pendingChapters.splice(i,1); renderChapterFields(); }
+async function submitNovel(){
+  clearErrors();
+  const user = currentUser();
+  const title = document.getElementById("nTitle").value.trim();
+  const genre = document.getElementById("nGenre").value.trim();
+  const category = document.getElementById("nCategory").value;
+  const synopsis = document.getElementById("nSynopsis").value.trim();
+  const color = document.getElementById("nColor").value;
+  const seriesSelect = document.getElementById("nSeriesSelect").value;
+  const newSeriesName = document.getElementById("nNewSeries").value.trim();
+  if(!title || !genre){ showError("uploadError","Judul dan genre wajib diisi."); return; }
+  if(pendingChapters.some(c=>!c.title.trim() || !c.content.trim())){ showError("uploadError","Setiap bab harus punya judul dan isi."); return; }
+  const chaptersPayload = pendingChapters.map(c=>({title:c.title.trim(), content:c.content.trim()}));
+  const { error } = await sb.rpc('publish_novel', {
+    p_token: user.token, p_title: title, p_genre: genre, p_synopsis: synopsis, p_color: color,
+    p_chapters: chaptersPayload, p_category: category,
+    p_series_id: newSeriesName ? null : (seriesSelect || null),
+    p_new_series_name: newSeriesName || null
+  });
+  if(error){ showError("uploadError", rpcError(error)); return; }
+  await fetchNovels();
+  await fetchSeries();
+  renderCategoryFilter();
+  closeModal('overlayUpload');
+  showDashboard();
+}
+
+/* =====================================================================
+   ATUR SERI NOVEL YANG SUDAH TERBIT
+   ===================================================================== */
+let editingSeriesNovelId = null;
+let editingSeriesReturnTab = "mine"; // "mine" (dasbor penulis) atau "admin" (panel admin)
+async function openSeriesEditModal(novelId, returnTab){
+  clearErrors();
+  editingSeriesNovelId = novelId;
+  editingSeriesReturnTab = returnTab || "mine";
+  await fetchSeries();
+  const novel = novelsCache.find(n=>n.id===novelId);
+  document.getElementById("seriesEditNovelTitle").textContent = novel ? `Novel: "${novel.title}"` : "Masukkan novel ini ke dalam seri, atau lepaskan dari seri yang lama.";
+  document.getElementById("esNewSeries").value = "";
+  const sel = document.getElementById("esSeriesSelect");
+  sel.innerHTML = `<option value="">— Tanpa seri —</option>` + seriesCache.map(s=>
+    `<option value="${s.id}" ${novel && novel.seriesId===s.id ? "selected" : ""}>${escapeHtml(s.name)}</option>`).join("");
+  openModal('overlaySeriesEdit');
+}
+async function submitSeriesEdit(){
+  clearErrors();
+  const user = currentUser();
+  const seriesSelect = document.getElementById("esSeriesSelect").value;
+  const newSeriesName = document.getElementById("esNewSeries").value.trim();
+  const { error } = await sb.rpc('update_novel_series', {
+    p_token: user.token, p_novel_id: editingSeriesNovelId,
+    p_series_id: newSeriesName ? null : (seriesSelect || null),
+    p_new_series_name: newSeriesName || null
+  });
+  if(error){ showError("seriesEditError", rpcError(error)); return; }
+  await fetchNovels();
+  await fetchSeries();
+  renderCategoryFilter();
+  closeModal('overlaySeriesEdit');
+  if(editingSeriesReturnTab === "admin"){
+    document.querySelectorAll("#adminView .tab").forEach(t=>{ if(t.dataset.tab==="allnovels") switchAdminTab(t,"allnovels"); });
+  } else {
+    document.querySelectorAll("#dashboardView .tab").forEach(t=>{ if(t.dataset.tab==="mine") switchTab(t,"mine"); });
+  }
+}
+
+/* =====================================================================
+   PROFIL PUBLIK PENULIS
+   ===================================================================== */
+async function showProfile(authorId, fallbackName){
+  closeMobileMenu();
+  hideAllViews();
+  const view = document.getElementById("profileView");
+  view.style.display="block";
+  view.innerHTML = `<span class="back-link" onclick="closeReader()">&larr; Kembali ke rak</span><div class="empty">Memuat profil...</div>`;
+  window.scrollTo({top:0,behavior:"smooth"});
+
+  if(!authorId){
+    view.innerHTML = `
+      <span class="back-link" onclick="closeReader()">&larr; Kembali ke rak</span>
+      <div class="profile-head">${avatarHtml(null, fallbackName, 'lg')}
+        <div><div class="name">${escapeHtml(fallbackName||"Penulis")}</div><div class="sub">Novel contoh bawaan platform, tanpa akun terdaftar.</div></div>
+      </div>`;
+    return;
+  }
+
+  const { data: profile } = await sb.from('users_public').select('*').eq('id', authorId).single();
+  const { data: authorNovels } = await sb.from('novels').select('id,title,genre,synopsis,color,author_name,is_official,views,series_id,series(name),chapters(id)').eq('author_id', authorId).order('created_at',{ascending:false});
+  const user = currentUser();
+  let followBlock = "";
+  if(!profile){ view.innerHTML = `<div class="empty">Profil tidak ditemukan.</div>`; return; }
+  if(user && user.id === authorId){
+    followBlock = `<span class="follower-count">Ini profil kamu.</span>`;
+  } else if(!user){
+    const { data: count } = await sb.rpc('public_follower_count', { p_author_id: authorId });
+    followBlock = `<span class="follower-count">${count||0} pengikut · <a style="color:var(--burgundy);cursor:pointer" onclick="openModal('overlayLogin')">Masuk untuk mengikuti</a></span>`;
+  } else {
+    const { data } = await sb.rpc('follow_status', { p_token: user.token, p_author_id: authorId });
+    const row = data && data[0];
+    const isFollowing = row ? row.is_following : false;
+    const count = row ? row.follower_count : 0;
+    followBlock = `<button class="follow-btn ${isFollowing?'following':''}" onclick="toggleFollowFromProfile('${authorId}')">${isFollowing?'✓ Mengikuti':'+ Ikuti Penulis'}</button> <span class="follower-count">${count} pengikut</span>`;
+  }
+
+  const novelCards = (authorNovels||[]).map(n=>`
+    <div class="card" onclick="openReader('${n.id}')">
+      <div class="card-cover" style="background:${n.color||'#d6b76a'}">${escapeHtml(n.title)}</div>
+      <div class="card-body">
+        <div class="genre">${escapeHtml(n.genre)}</div>
+        <div class="title">${escapeHtml(n.title)}</div>
+        ${n.series_id ? `<div class="stat-line"><a style="color:var(--gold);cursor:pointer;text-decoration:underline;" onclick="event.stopPropagation();openSeriesDetail('${n.series_id}')">📚 ${escapeHtml(n.series ? n.series.name : "")}</a></div>` : ""}
+        <div class="stat-line">👁 ${n.views||0} dibaca · ${(n.chapters||[]).length} bab</div>
+        <div class="syn">${escapeHtml(n.synopsis||"")}</div>
+      </div>
+    </div>`).join("");
+
+  view.innerHTML = `
+    <span class="back-link" onclick="closeReader()">&larr; Kembali ke rak</span>
+    <div class="profile-head">
+      ${avatarHtml(profile.avatar_url, profile.nickname, 'lg')}
+      <div>
+        <div class="name">${escapeHtml(profile.nickname)}${profile.role==="admin"?verifiedBadgeSvg():""}</div>
+        <div class="sub">${profile.role==="admin" ? "Admin Rak Kata" : (profile.writer_verified ? "Penulis terverifikasi" : "Pembaca")} · Bergabung ${timeAgo(profile.created_at)}</div>
+        <div style="margin-top:10px;">${followBlock}</div>
+      </div>
+    </div>
+    <div class="section-title"><h2>Novel Terbit</h2><span class="count">${(authorNovels||[]).length} novel</span></div>
+    <div class="grid">${novelCards || '<div class="empty">Belum ada novel yang diterbitkan.</div>'}</div>`;
+}
+async function toggleFollowFromProfile(authorId){
+  const user = currentUser();
+  if(!user){ openModal('overlayLogin'); return; }
+  const { error } = await sb.rpc('toggle_follow', { p_token: user.token, p_author_id: authorId });
+  if(error){ alert(rpcError(error)); return; }
+  showProfile(authorId);
+}
+
+/* =====================================================================
+   SERI NOVEL
+   ===================================================================== */
+async function openSeriesDetail(seriesId){
+  closeMobileMenu();
+  hideAllViews();
+  const view = document.getElementById("seriesView");
+  view.style.display="block";
+  view.innerHTML = `<span class="back-link" onclick="closeReader()">&larr; Kembali ke rak</span><div class="empty">Memuat seri...</div>`;
+  window.scrollTo({top:0,behavior:"smooth"});
+
+  await fetchSeries();
+  await fetchNovels();
+  const series = seriesCache.find(s=>s.id===seriesId);
+  if(!series){
+    view.innerHTML = `<span class="back-link" onclick="closeReader()">&larr; Kembali ke rak</span><div class="empty">Seri tidak ditemukan.</div>`;
+    return;
+  }
+  const novelsInSeries = novelsCache.filter(n=>n.seriesId===seriesId)
+    .sort((a,b)=> new Date(a.createdAt) - new Date(b.createdAt));
+
+  const novelCards = novelsInSeries.map(n=>`
+    <div class="card" onclick="openReader('${n.id}')">
+      <div class="card-cover" style="background:${n.color||'#d6b76a'}">${escapeHtml(n.title)}</div>
+      <div class="card-body">
+        <div class="genre">${escapeHtml(n.genre)}</div>
+        <div class="title">${escapeHtml(n.title)}</div>
+        <div class="author-line author">oleh <a style="color:inherit;text-decoration:underline;" onclick="event.stopPropagation();showProfile('${n.authorId||''}','${escapeHtml(n.authorName)}')">${escapeHtml(n.authorName)}</a>${n.isOfficial?verifiedBadgeSvg():""}</div>
+        <div class="stat-line">👁 ${n.views||0} dibaca</div>
+        <div class="syn">${escapeHtml(n.synopsis||"")}</div>
+      </div>
+    </div>`).join("");
+
+  view.innerHTML = `
+    <span class="back-link" onclick="closeReader()">&larr; Kembali ke rak</span>
+    <div class="profile-head">
+      <span class="avatar-circle lg" style="background:${series.color||'#d6b76a'};">📚</span>
+      <div>
+        <div class="name">${escapeHtml(series.name)}</div>
+        <div class="sub">${escapeHtml(series.description||"Kumpulan novel dari berbagai penulis, bertema sama.")}</div>
+        ${series.created_by_name ? `<div class="sub" style="margin-top:4px;">Dibuat oleh ${escapeHtml(series.created_by_name)}</div>` : ""}
+      </div>
+    </div>
+    <div class="section-title"><h2>Novel dalam Seri Ini</h2><span class="count">${novelsInSeries.length} novel</span></div>
+    <div class="grid">${novelCards || '<div class="empty">Belum ada novel di seri ini.</div>'}</div>`;
+}
+
+/* =====================================================================
+   KOMUNITAS
+   ===================================================================== */
+async function showCommunity(){
+  closeMobileMenu();
+  hideAllViews();
+  const view = document.getElementById("communityView");
+  view.style.display="block";
+  view.innerHTML = `
+    <span class="back-link" onclick="closeReader()">&larr; Kembali ke rak</span>
+    <div class="section-title"><h2>Komunitas</h2></div>
+    <div id="communityComposer"></div>
+    <div id="communityFeed">Memuat...</div>`;
+  const user = currentUser();
+  document.getElementById("communityComposer").innerHTML = user ? `
+    <div class="post-card">
+      <textarea id="postInput" rows="3" placeholder="Bagikan sesuatu ke komunitas Rak Kata..." style="width:100%;border:1px solid var(--line);border-radius:2px;padding:10px 12px;font-family:'Inter',sans-serif;font-size:13.5px;"></textarea>
+      <div style="text-align:right;margin-top:8px;"><button class="btn btn-solid" onclick="postToCommunity()">Posting</button></div>
+    </div>` : `<div class="post-card">Masuk dulu untuk ikut ngobrol di komunitas. <a style="color:var(--burgundy);cursor:pointer" onclick="openModal('overlayLogin')">Masuk</a></div>`;
+  await loadCommunityFeed();
+}
+async function loadCommunityFeed(){
+  const feed = document.getElementById("communityFeed");
+  const { data: posts, error } = await sb.from('community_posts').select('id,nickname,avatar_url,content,reply_count,created_at').order('created_at',{ascending:false});
+  if(error){ feed.innerHTML = `<div class="empty">${escapeHtml(rpcError(error))}</div>`; return; }
+  if(!posts || posts.length===0){ feed.innerHTML = `<div class="empty">Belum ada obrolan. Jadilah yang pertama!</div>`; return; }
+  feed.innerHTML = posts.map(p=>`
+    <div class="post-card">
+      <div class="post-head"><span class="avatar-row">${avatarHtml(p.avatar_url,p.nickname,'sm')} <b style="color:var(--ink)">${escapeHtml(p.nickname)}</b> · ${timeAgo(p.created_at)}</span></div>
+      <div class="post-content">${escapeHtml(p.content)}</div>
+      <div class="post-actions" onclick="toggleReplies('${p.id}')">💬 ${p.reply_count||0} balasan</div>
+      <div id="replies-${p.id}" style="display:none;"></div>
+    </div>`).join("");
+}
+async function postToCommunity(){
+  const user = currentUser();
+  if(!user) return;
+  const input = document.getElementById("postInput");
+  const content = input.value.trim();
+  if(!content) return;
+  const { error } = await sb.rpc('create_community_post', { p_token: user.token, p_content: content });
+  if(error){ alert(rpcError(error)); return; }
+  input.value = "";
+  loadCommunityFeed();
+}
+async function toggleReplies(postId){
+  const el = document.getElementById("replies-"+postId);
+  if(el.style.display==="block"){ el.style.display="none"; return; }
+  el.style.display="block";
+  el.innerHTML = "Memuat...";
+  const { data, error } = await sb.from('community_replies').select('id,nickname,avatar_url,content,created_at').eq('post_id',postId).order('created_at',{ascending:true});
+  const user = currentUser();
+  const formHtml = user ? `
+    <div class="reply-form">
+      <input type="text" id="replyInput-${postId}" placeholder="Tulis balasan...">
+      <button class="btn" onclick="submitReply('${postId}')">Kirim</button>
+    </div>` : "";
+  const list = (data||[]).map(r=>`<div class="reply-item">${avatarHtml(r.avatar_url,r.nickname,'sm')} <span class="who">${escapeHtml(r.nickname)}</span><span class="time">${timeAgo(r.created_at)}</span><div>${escapeHtml(r.content)}</div></div>`).join("");
+  el.innerHTML = `<div class="reply-block">${list || '<div class="stat-line">Belum ada balasan.</div>'}${formHtml}</div>`;
+}
+async function submitReply(postId){
+  const user = currentUser();
+  if(!user) return;
+  const input = document.getElementById("replyInput-"+postId);
+  const content = input.value.trim();
+  if(!content) return;
+  const { error } = await sb.rpc('reply_community_post', { p_token: user.token, p_post_id: postId, p_content: content });
+  if(error){ alert(rpcError(error)); return; }
+  await loadCommunityFeed();
+  toggleReplies(postId);
+}
+/* =====================================================================
+   DASBOR (penulis + admin)
+   ===================================================================== */
+function showDashboard(){
+  const user = currentUser();
+  if(!user) return;
+  closeMobileMenu();
+  hideAllViews();
+  const view = document.getElementById("dashboardView");
+  view.style.display="block";
+
+  let tabsHtml = `<div class="tab active" data-tab="mine" onclick="switchTab(this,'mine')">Novel Saya</div>
+                  <div class="tab" data-tab="profile" onclick="switchTab(this,'profile')">Profil</div>`;
+
+  view.innerHTML = `
+    <span class="back-link" onclick="closeReader()">&larr; Kembali ke rak</span>
+    <div class="section-title"><h2>Dasbor</h2>
+      ${user.writer_verified ? `<button class="btn btn-solid" onclick="openUploadModal()">+ Unggah Novel</button>` : ""}
+    </div>
+    <div class="tabs">${tabsHtml}</div>
+    <div id="tabContent">Memuat...</div>`;
+  switchTab(view.querySelector(".tab"), "mine");
+}
+async function switchTab(el, tab){
+  document.querySelectorAll(".tab").forEach(t=>t.classList.remove("active"));
+  el.classList.add("active");
+  const user = currentUser();
+  const content = document.getElementById("tabContent");
+  content.innerHTML = "Memuat...";
+
+  if(tab==="mine"){
+    if(!user.writer_verified){
+      content.innerHTML = `<div class="empty">Kamu belum terverifikasi sebagai penulis. <a style="color:var(--gold-light);cursor:pointer" onclick="handleWriterCta()">Ajukan verifikasi</a> untuk mulai menerbitkan novel.</div>`;
+      return;
+    }
+    await fetchNovels();
+    const mine = novelsCache.filter(n=>n.authorId===user.id);
+    content.innerHTML = mine.length===0 ? `<div class="empty">Kamu belum mengunggah novel apa pun.</div>` :
+      `<div class="grid">${mine.map(n=>`
+        <div class="card">
+          <div class="card-cover" onclick="openReader('${n.id}')" style="background:${n.color};cursor:pointer;">${escapeHtml(n.title)}</div>
+          <div class="card-body">
+            <div class="genre">${escapeHtml(n.category||n.genre)}</div>
+            <div class="title" onclick="openReader('${n.id}')" style="cursor:pointer;">${escapeHtml(n.title)}</div>
+            <div class="author-line author">${n.chapters.length} bab${n.isOfficial?verifiedBadgeSvg():""}</div>
+            <div class="stat-line">${n.seriesId ? `📚 ${escapeHtml(n.seriesName||"")}` : "Belum ada seri"}</div>
+            <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="mini-btn" onclick="openSeriesEditModal('${n.id}','mine')">Atur Seri</button>
+              <button class="mini-btn reject" onclick="deleteMyNovel('${n.id}')">Hapus Novel Ini</button>
+            </div>
+          </div>
+        </div>`).join("")}</div>`;
+  }
+
+  if(tab==="profile"){
+    content.innerHTML = `
+      <div class="post-card">
+        <div class="avatar-upload-box">
+          ${avatarHtml(user.avatar_url, user.nickname, 'lg')}
+          <div>
+            <div style="font-weight:600;margin-bottom:4px;">${escapeHtml(user.nickname)}</div>
+            <input type="file" id="avatarFile" accept="image/*" style="font-size:12.5px;">
+            <div style="margin-top:8px;"><button class="btn btn-solid" onclick="uploadAvatar()">Unggah Foto Profil</button></div>
+            <div class="error-msg" id="avatarError"></div>
+          </div>
+        </div>
+      </div>`;
+  }
+}
+
+/* =====================================================================
+   RIWAYAT BACA (menu sendiri, bukan tab dasbor)
+   ===================================================================== */
+async function showHistory(){
+  const user = currentUser();
+  if(!user) return;
+  closeMobileMenu();
+  hideAllViews();
+  const view = document.getElementById("historyView");
+  view.style.display="block";
+  view.innerHTML = `
+    <span class="back-link" onclick="closeReader()">&larr; Kembali ke rak</span>
+    <div class="section-title"><h2>Riwayat Baca</h2></div>
+    <div id="historyContent">Memuat...</div>`;
+  window.scrollTo({top:0,behavior:"smooth"});
+
+  const content = document.getElementById("historyContent");
+  const { data: hist, error } = await sb.rpc('get_reading_history', { p_token: user.token });
+  if(error){ content.innerHTML = `<div class="empty">${escapeHtml(rpcError(error))}</div>`; return; }
+  if(!hist || hist.length===0){ content.innerHTML = `<div class="empty">Belum ada riwayat baca. Yuk mulai baca sesuatu dari rak!</div>`; return; }
+  await fetchNovels();
+  const cards = hist.map(h=>{
+    const n = novelsCache.find(nv=>nv.id===h.novel_id);
+    if(!n) return "";
+    return `
+      <div class="card" onclick="openReader('${n.id}',${h.chapter_idx},${h.page_idx})">
+        <div class="card-cover" style="background:${n.color||'#d6b76a'}">${escapeHtml(n.title)}</div>
+        <div class="card-body">
+          <div class="genre">${escapeHtml(n.category||n.genre)}</div>
+          <div class="title">${escapeHtml(n.title)}</div>
+          <div class="author-line author">oleh ${escapeHtml(n.authorName)}${n.isOfficial?verifiedBadgeSvg():""}</div>
+          <div class="stat-line">Terakhir di Bab ${h.chapter_idx+1} · Hal. ${h.page_idx+1} · ${timeAgo(h.updated_at)}</div>
+        </div>
+      </div>`;
+  }).join("");
+  content.innerHTML = `
+    <div style="text-align:right;margin-bottom:14px;"><button class="mini-btn reject" onclick="clearMyHistory()">Hapus Semua Riwayat</button></div>
+    <div class="grid">${cards || '<div class="empty">Novel di riwayatmu sudah tidak tersedia.</div>'}</div>`;
+}
+
+/* =====================================================================
+   PANEL ADMIN (menu sendiri, khusus role admin)
+   ===================================================================== */
+function showAdminPanel(){
+  const user = currentUser();
+  if(!user || user.role!=="admin") return;
+  closeMobileMenu();
+  hideAllViews();
+  const view = document.getElementById("adminView");
+  view.style.display="block";
+  const tabsHtml = `
+    <div class="tab active" data-tab="requests" onclick="switchAdminTab(this,'requests')">Pengajuan Penulis</div>
+    <div class="tab" data-tab="users" onclick="switchAdminTab(this,'users')">Semua Pengguna</div>
+    <div class="tab" data-tab="allnovels" onclick="switchAdminTab(this,'allnovels')">Semua Novel</div>
+    <div class="tab" data-tab="broadcast" onclick="switchAdminTab(this,'broadcast')">Pengumuman</div>`;
+  view.innerHTML = `
+    <span class="back-link" onclick="closeReader()">&larr; Kembali ke rak</span>
+    <div class="section-title"><h2>Panel Admin</h2></div>
+    <div class="tabs">${tabsHtml}</div>
+    <div id="adminTabContent">Memuat...</div>`;
+  switchAdminTab(view.querySelector(".tab"), "requests");
+}
+async function switchAdminTab(el, tab){
+  const user = currentUser();
+  if(!user || user.role!=="admin") return;
+  document.querySelectorAll("#adminView .tab").forEach(t=>t.classList.remove("active"));
+  el.classList.add("active");
+  const content = document.getElementById("adminTabContent");
+  content.innerHTML = "Memuat...";
+
+  if(tab==="broadcast"){
+    content.innerHTML = `
+      <div class="post-card">
+        <div style="font-weight:600;margin-bottom:6px;">Kirim pengumuman ke semua pengguna</div>
+        <div class="stat-line" style="margin-bottom:12px;">Pesan ini akan muncul sebagai notifikasi 🔔 di akun setiap orang yang pernah mendaftar.</div>
+        <textarea id="broadcastInput" rows="3" placeholder="Tulis pengumuman..." style="width:100%;border:1px solid var(--line);border-radius:2px;padding:10px 12px;font-family:'Inter',sans-serif;font-size:13.5px;"></textarea>
+        <div class="error-msg" id="broadcastError"></div>
+        <div class="success-msg" id="broadcastSuccess"></div>
+        <div style="text-align:right;margin-top:10px;"><button class="btn btn-solid" onclick="sendBroadcast()">Kirim ke Semua</button></div>
+      </div>`;
+  }
+
+  if(tab==="requests"){
+    const { data: reqs, error } = await sb.rpc('admin_list_writer_requests', { p_token: user.token });
+    if(error){ content.innerHTML = `<div class="empty">${escapeHtml(rpcError(error))}</div>`; return; }
+    content.innerHTML = !reqs || reqs.length===0 ? `<div class="empty">Belum ada pengajuan.</div>` : `
+      <table><thead><tr><th>Nickname</th><th>Nama Lengkap</th><th>No. Identitas</th><th>Telepon</th><th>Genre</th><th>Status</th><th>Aksi</th></tr></thead>
+      <tbody>${reqs.map(r=>`
+        <tr>
+          <td>${escapeHtml(r.nickname)}</td><td>${escapeHtml(r.fullname)}</td><td>${escapeHtml(r.idnum)}</td>
+          <td>${escapeHtml(r.phone)}</td><td>${escapeHtml(r.genre)}</td>
+          <td><span class="status ${r.status}">${r.status}</span></td>
+          <td>${r.status==="pending" ? `
+            <button class="mini-btn approve" onclick="reviewRequest('${r.id}','approved')">Setujui</button>
+            <button class="mini-btn reject" onclick="reviewRequest('${r.id}','rejected')">Tolak</button>` : "—"}</td>
+        </tr>`).join("")}</tbody></table>`;
+  }
+
+  if(tab==="users"){
+    const { data: users, error } = await sb.from('users_public').select('*').order('created_at',{ascending:false});
+    if(error){ content.innerHTML = `<div class="empty">${escapeHtml(rpcError(error))}</div>`; return; }
+    content.innerHTML = `
+      <table><thead><tr><th>Nickname</th><th>Role</th><th>Status Penulis</th><th>Pelanggaran</th><th>Status Akun</th><th>Aksi</th></tr></thead>
+      <tbody>${(users||[]).map(u=>{
+        const isSuspended = u.suspended_until && new Date(u.suspended_until) > new Date();
+        const statusHtml = isSuspended
+          ? `<span class="status rejected">Disuspend s/d ${new Date(u.suspended_until).toLocaleString('id-ID',{dateStyle:'medium',timeStyle:'short'})}</span>`
+          : `<span class="status approved">Aktif</span>`;
+        const actions = u.role==="admin" ? "—" : `
+          <button class="mini-btn" onclick="issueViolation('${u.id}','${escapeHtml(u.nickname)}')">Beri Pelanggaran</button>
+          ${isSuspended
+            ? `<button class="mini-btn approve" onclick="unsuspendUser('${u.id}','${escapeHtml(u.nickname)}')">Cabut Suspend</button>`
+            : `<button class="mini-btn reject" onclick="suspendUserNow('${u.id}','${escapeHtml(u.nickname)}')">Suspend Langsung</button>`}`;
+        return `<tr>
+          <td>${escapeHtml(u.nickname)}</td><td>${u.role}</td><td>${u.writer_verified?"Terverifikasi":"Belum"}</td>
+          <td>${u.violation_count||0}/3</td><td>${statusHtml}</td><td>${actions}</td>
+        </tr>`;
+      }).join("")}</tbody></table>
+      <div class="stat-line" style="margin-top:14px;">Beri Pelanggaran = peringatan berjenjang (3 pelanggaran = suspend otomatis). Suspend Langsung = suspend seketika untuk kasus berat seperti pelanggaran privasi atau konten terlarang.</div>`;
+  }
+
+  if(tab==="allnovels"){
+    await fetchNovels();
+    content.innerHTML = `
+      <table><thead><tr><th>Judul</th><th>Penulis</th><th>Genre</th><th>Seri</th><th>Bab</th><th>Aksi</th></tr></thead>
+      <tbody>${novelsCache.map(n=>`
+        <tr><td>${escapeHtml(n.title)}</td><td>${escapeHtml(n.authorName)}${n.isOfficial?verifiedBadgeSvg():""}</td><td>${escapeHtml(n.genre)}</td><td>${n.seriesId ? escapeHtml(n.seriesName||"") : "—"}</td><td>${n.chapters.length}</td>
+        <td><button class="mini-btn" onclick="openSeriesEditModal('${n.id}','admin')">Atur Seri</button><button class="mini-btn reject" onclick="deleteNovel('${n.id}')">Hapus</button></td></tr>`).join("")}</tbody></table>`;
+  }
+}
+async function sendBroadcast(){
+  clearErrors();
+  const user = currentUser();
+  const input = document.getElementById("broadcastInput");
+  const message = input.value.trim();
+  if(!message){ showError("broadcastError","Tulis pesan pengumumannya dulu."); return; }
+  const { data, error } = await sb.rpc('admin_broadcast', { p_token: user.token, p_message: message });
+  if(error){ showError("broadcastError", rpcError(error)); return; }
+  input.value = "";
+  showSuccess("broadcastSuccess", `Terkirim ke ${data} pengguna.`);
+  setTimeout(()=>document.getElementById("broadcastSuccess").classList.remove("show"), 3000);
+}
+async function reviewRequest(reqId, status){
+  const user = currentUser();
+  const { error } = await sb.rpc('admin_review_request', { p_token: user.token, p_request_id: reqId, p_status: status });
+  if(error){ alert(rpcError(error)); return; }
+  document.querySelectorAll("#adminView .tab").forEach(t=>{ if(t.dataset.tab==="requests") switchAdminTab(t,"requests"); });
+}
+async function deleteNovel(id){
+  if(!confirm("Hapus novel ini?")) return;
+  const user = currentUser();
+  const { error } = await sb.rpc('admin_delete_novel', { p_token: user.token, p_novel_id: id });
+  if(error){ alert(rpcError(error)); return; }
+  await fetchNovels();
+  document.querySelectorAll("#adminView .tab").forEach(t=>{ if(t.dataset.tab==="allnovels") switchAdminTab(t,"allnovels"); });
+}
+async function clearMyHistory(){
+  if(!confirm("Hapus semua riwayat baca kamu?")) return;
+  const user = currentUser();
+  const { error } = await sb.rpc('clear_reading_history', { p_token: user.token });
+  if(error){ alert(rpcError(error)); return; }
+  showHistory();
+}
+async function deleteMyNovel(id){
+  if(!confirm("Yakin mau hapus novel ini? Bab, komentar, dan riwayat bacanya juga akan ikut terhapus permanen.")) return;
+  const user = currentUser();
+  const { error } = await sb.rpc('delete_own_novel', { p_token: user.token, p_novel_id: id });
+  if(error){ alert(rpcError(error)); return; }
+  await fetchNovels();
+  showDashboard();
+}
+async function issueViolation(userId, nickname){
+  const reason = prompt(`Alasan pelanggaran untuk ${nickname}:\n(mis. pelanggaran privasi, konten terlarang, ujaran kebencian, dll.)`);
+  if(reason===null) return;
+  if(!reason.trim()){ alert("Alasan wajib diisi."); return; }
+  const user = currentUser();
+  const { data, error } = await sb.rpc('admin_issue_violation', { p_token: user.token, p_target_user_id: userId, p_reason: reason.trim() });
+  if(error){ alert(rpcError(error)); return; }
+  const row = Array.isArray(data) ? data[0] : data;
+  if(row && row.suspended){
+    alert(`${nickname} mencapai 3 pelanggaran dan otomatis disuspend sampai ${new Date(row.suspended_until).toLocaleString('id-ID')}.`);
+  } else {
+    alert(`Pelanggaran tercatat untuk ${nickname} (${row ? row.violation_count : "?"}/3).`);
+  }
+  document.querySelectorAll("#adminView .tab").forEach(t=>{ if(t.dataset.tab==="users") switchAdminTab(t,"users"); });
+}
+async function suspendUserNow(userId, nickname){
+  const reason = prompt(`Alasan suspend langsung untuk ${nickname}:\n(mis. pelanggaran privasi pengguna lain, konten dilarang/eksploitatif, dll.)`);
+  if(reason===null) return;
+  if(!reason.trim()){ alert("Alasan wajib diisi."); return; }
+  const daysStr = prompt("Berapa hari akun ini disuspend?", "7");
+  if(daysStr===null) return;
+  const days = parseInt(daysStr, 10);
+  if(!days || days < 1){ alert("Durasi tidak valid."); return; }
+  const user = currentUser();
+  const { data, error } = await sb.rpc('admin_suspend_user', { p_token: user.token, p_target_user_id: userId, p_days: days, p_reason: reason.trim() });
+  if(error){ alert(rpcError(error)); return; }
+  const row = Array.isArray(data) ? data[0] : data;
+  alert(`${nickname} disuspend sampai ${new Date(row.suspended_until).toLocaleString('id-ID')}.`);
+  document.querySelectorAll("#adminView .tab").forEach(t=>{ if(t.dataset.tab==="users") switchAdminTab(t,"users"); });
+}
+async function unsuspendUser(userId, nickname){
+  if(!confirm(`Cabut suspend untuk ${nickname} sekarang?`)) return;
+  const user = currentUser();
+  const { error } = await sb.rpc('admin_unsuspend_user', { p_token: user.token, p_target_user_id: userId });
+  if(error){ alert(rpcError(error)); return; }
+  alert(`Suspend ${nickname} sudah dicabut.`);
+  document.querySelectorAll("#adminView .tab").forEach(t=>{ if(t.dataset.tab==="users") switchAdminTab(t,"users"); });
+}
+
+/* =====================================================================
+   INIT
+   ===================================================================== */
+/* =====================================================================
+   PWA: service worker + tombol "Pasang Aplikasi"
+   ===================================================================== */
+let waitingWorker = null;
+let refreshingAfterUpdate = false;
+if("serviceWorker" in navigator){
+  window.addEventListener("load", ()=>{
+    navigator.serviceWorker.register("sw.js").then(reg=>{
+      // a waiting worker already sitting there from before this page loaded
+      if(reg.waiting){ waitingWorker = reg.waiting; showUpdateBanner(); }
+      reg.addEventListener("updatefound", ()=>{
+        const newWorker = reg.installing;
+        if(!newWorker) return;
+        newWorker.addEventListener("statechange", ()=>{
+          if(newWorker.state === "installed" && navigator.serviceWorker.controller){
+            waitingWorker = newWorker;
+            showUpdateBanner();
+          }
+        });
+      });
+    }).catch(err=>console.warn("SW gagal daftar:", err));
+  });
+  navigator.serviceWorker.addEventListener("controllerchange", ()=>{
+    if(refreshingAfterUpdate) return;
+    refreshingAfterUpdate = true;
+    window.location.reload();
+  });
+}
+function showUpdateBanner(){
+  document.getElementById("updateBanner").style.display = "block";
+}
+function applyAppUpdate(){
+  if(!waitingWorker) return;
+  waitingWorker.postMessage({ type: "SKIP_WAITING" });
+  document.getElementById("updateBanner").style.display = "none";
+}
+let deferredInstallPrompt = null;
+window.addEventListener("beforeinstallprompt", (e)=>{
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  document.getElementById("installBtn").style.display = "inline-block";
+});
+async function installApp(){
+  if(!deferredInstallPrompt) return;
+  deferredInstallPrompt.prompt();
+  await deferredInstallPrompt.userChoice;
+  deferredInstallPrompt = null;
+  document.getElementById("installBtn").style.display = "none";
+}
+window.addEventListener("appinstalled", ()=>{
+  document.getElementById("installBtn").style.display = "none";
+});
+
+async function renderAll(){
+  renderNav();
+  await fetchNovels();
+  await fetchSeries();
+  renderCategoryFilter();
+  renderLibrary(document.getElementById("searchInput").value);
+  renderSeriesGrid();
+}
+renderAll();
+</script>
+</body>
+</html>
